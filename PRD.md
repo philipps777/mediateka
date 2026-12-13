@@ -4,7 +4,7 @@
 
 Mediateka is a personal list of books, movies, series and games: what its owner plans to consume, is consuming, and has completed. Each list serves one person. It is a REST API that runs locally, with no frontend.
 
-Scope is limited to the current features and the tasks in the roadmap. The roadmap is not in this repository.
+Scope is limited to the current features and the tasks in the roadmap. The roadmap is in ROADMAP.md.
 
 ## Features
 
