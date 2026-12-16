@@ -333,3 +333,194 @@ describe("GET /media order when createdAt and id disagree", () => {
     );
   });
 });
+
+describe("GET /media?type", () => {
+  type Typed = Seed & { type: "book" | "movie" | "series" | "game" };
+  type TypedItem = Item & { type: string };
+
+  // Created in this order, so a later item is newer.
+  const typedSeed: Typed[] = [
+    { type: "book", status: "completed", rating: 2 },
+    { type: "movie", status: "completed", rating: 4 },
+    { type: "book", status: "planned" },
+    { type: "series", status: "in_progress" },
+    { type: "book", status: "completed", rating: 5 },
+    { type: "movie", status: "planned" },
+    { type: "book", status: "completed" },
+  ];
+
+  let agent: Agent;
+  let mine: TypedItem[] = [];
+  let theirBookIds: number[] = [];
+
+  async function createTyped(a: Agent, seed: Typed[]): Promise<TypedItem[]> {
+    const items: TypedItem[] = [];
+    for (const [index, entry] of seed.entries()) {
+      const res = await a
+        .post("/media")
+        .send({ title: `Typed ${index}`, ...entry })
+        .expect(201);
+      items.push(res.body as TypedItem);
+    }
+    return items;
+  }
+
+  async function page(query: string): Promise<Page> {
+    const res = await agent.get(`/media?${query}`).expect(200);
+    return res.body as Page;
+  }
+
+  async function ids(query: string): Promise<number[]> {
+    return (await page(query)).items.map((item) => item.id);
+  }
+
+  function idsOf(items: Item[]): number[] {
+    return newestFirst(items).map((item) => item.id);
+  }
+
+  const books = (): TypedItem[] => mine.filter((item) => item.type === "book");
+
+  beforeAll(async () => {
+    agent = await register();
+    mine = await createTyped(agent, typedSeed);
+    const other = await register();
+    theirBookIds = (
+      await createTyped(other, [
+        { type: "book", status: "completed", rating: 5 },
+        { type: "book", status: "planned" },
+      ])
+    ).map((item) => item.id);
+  });
+
+  it("returns only the user's items of that type, newest first", async () => {
+    for (const type of ["book", "movie", "series"]) {
+      expect(await ids(`type=${type}&perPage=100`)).toEqual(
+        idsOf(mine.filter((item) => item.type === type)),
+      );
+    }
+  });
+
+  it("without type, returns every item newest first as before", async () => {
+    expect(await ids("perPage=100")).toEqual(idsOf(mine));
+  });
+
+  it("with status, returns only items matching both", async () => {
+    expect(await ids("type=book&status=completed&perPage=100")).toEqual(
+      idsOf(books().filter((item) => item.status === "completed")),
+    );
+    expect(await ids("type=movie&status=in_progress")).toEqual([]);
+  });
+
+  it("with sort, sorts the filtered list", async () => {
+    expect(await ids("type=book&sort=rating_desc&perPage=100")).toEqual(
+      expectedOrder(books(), "desc"),
+    );
+    expect(await ids("type=book&sort=rating_asc&perPage=100")).toEqual(
+      expectedOrder(books(), "asc"),
+    );
+  });
+
+  it("returns every matching item exactly once across pages", async () => {
+    for (const query of ["type=book", "type=book&sort=rating_desc"]) {
+      const full = await ids(`${query}&perPage=100`);
+      for (const perPage of [1, 2, 3]) {
+        const collected: number[] = [];
+        const first = await page(`${query}&perPage=${perPage}`);
+        for (let p = 1; p <= first.totalPages; p += 1) {
+          collected.push(
+            ...(await ids(`${query}&perPage=${perPage}&page=${p}`)),
+          );
+        }
+        expect(collected).toEqual(full);
+        expect(new Set(collected).size).toBe(books().length);
+      }
+    }
+  });
+
+  it("counts only matching items in the totals", async () => {
+    const result = await page("type=book&perPage=3");
+    expect(result.totalItems).toBe(books().length);
+    expect(result.totalPages).toBe(Math.ceil(books().length / 3));
+    const completed = await page("type=book&status=completed&perPage=1");
+    expect(completed.totalItems).toBe(3);
+    expect(completed.totalPages).toBe(3);
+  });
+
+  it("keeps the response shape", async () => {
+    const filtered = await page("type=book");
+    const unfiltered = await page("");
+    expect(Object.keys(filtered).sort()).toEqual(
+      Object.keys(unfiltered).sort(),
+    );
+    expect(Object.keys(filtered.items[0] ?? {}).sort()).toEqual(
+      Object.keys(unfiltered.items[0] ?? {}).sort(),
+    );
+  });
+
+  it("returns an empty list for a type the user has none of", async () => {
+    expect(await page("type=game")).toEqual({
+      items: [],
+      page: 1,
+      perPage: 20,
+      totalItems: 0,
+      totalPages: 0,
+    });
+  });
+
+  it("returns an empty page past the last one, with the real totals", async () => {
+    expect(await page("type=book&perPage=2&page=9")).toEqual({
+      items: [],
+      page: 9,
+      perPage: 2,
+      totalItems: books().length,
+      totalPages: Math.ceil(books().length / 2),
+    });
+  });
+
+  it("never lists or counts another user's items", async () => {
+    const result = await page("type=book&perPage=100");
+    expect(
+      result.items.filter((item) => theirBookIds.includes(item.id)),
+    ).toEqual([]);
+    expect(result.totalItems).toBe(books().length);
+  });
+
+  it.each([
+    "type=music",
+    "type=",
+    "type=Book",
+    "type=BOOK",
+    "type=book&type=movie",
+  ])("rejects %s with a 400 on type", async (query) => {
+    const res = await agent.get(`/media?${query}`).expect(400);
+    expect(Object.keys((res.body as ValidationBody).errors)).toEqual(["type"]);
+  });
+
+  it("uses the usual error format for an invalid type", async () => {
+    const res = await agent.get("/media?type=music").expect(400);
+    expect(res.body).toEqual({
+      message:
+        'type: Invalid option: expected one of "book"|"movie"|"series"|"game"',
+      errors: {
+        type: [
+          'Invalid option: expected one of "book"|"movie"|"series"|"game"',
+        ],
+      },
+    });
+  });
+
+  it("reports an error on each invalid parameter", async () => {
+    const res = await agent
+      .get("/media?type=music&status=unknown&sort=rating")
+      .expect(400);
+    expect(Object.keys((res.body as ValidationBody).errors).sort()).toEqual([
+      "sort",
+      "status",
+      "type",
+    ]);
+  });
+
+  it("requires a login", async () => {
+    await request(app).get("/media?type=book").expect(401);
+  });
+});

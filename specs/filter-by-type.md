@@ -1,6 +1,6 @@
 # Spec: filter the list by type
 
-Roadmap task: filter the list by type. Status: in progress.
+Roadmap task: filter the list by type. Status: done.
 
 ## Goal
 

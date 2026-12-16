@@ -10,7 +10,7 @@ Scope is limited to the current features and the tasks in the roadmap. The roadm
 
 - **Account**: register, log in, log out, view the current user.
 - **Media items**: create, view, update and delete an item with a title, a type and a status, plus a rating once it is completed.
-- **List**: browse items page by page, newest first or sorted by rating, optionally filtered by status.
+- **List**: browse items page by page, newest first or sorted by rating, optionally filtered by status and type.
 
 ## Business rules
 

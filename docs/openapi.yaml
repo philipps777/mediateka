@@ -149,13 +149,25 @@ paths:
       summary: List media items
       description: |
         Returns the current user's items page by page, newest first unless
-        `sort` is given. The whole filtered list is ordered first, then the
-        requested page is cut from it; the totals do not depend on `sort`. A
+        `sort` is given. `type` and `status` filter the list, and an item
+        must match both. The whole filtered list is ordered first, then the
+        requested page is cut from it. The totals count only the filtered
+        list and do not depend on `sort`. A
         page past the last one returns an empty `items` list with the real
         totals. Query parameters not listed here are ignored.
       security:
         - sessionCookie: []
       parameters:
+        - name: type
+          in: query
+          description: |
+            Return only items of this type. Takes exactly one value. Without
+            `type`, items of every type are returned.
+
+            Any other value, including an empty one, a value in a different
+            letter case, or `type` given more than once, is a 400 on `type`.
+          schema:
+            $ref: "#/components/schemas/MediaType"
         - name: status
           in: query
           description: Return only items with this status.
