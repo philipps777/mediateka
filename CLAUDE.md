@@ -6,6 +6,7 @@ REST API for a personal media list. It runs locally only and has no frontend.
 
 - `PRD.md`: business rules and open product questions. Read it before adding or changing an endpoint, a validation rule, or how status, rating, `completedAt` or item ownership behaves. If the task depends on an open question there, ask the user.
 - `ROADMAP.md`: planned tasks in priority order. Read it when choosing the next task or starting a planned one.
+- `specs/`: one spec per roadmap feature, named after it. Read the feature's spec before working on it or changing the behaviour it describes.
 - `specs/api-docs.md`: spec for the API documentation task (`docs/openapi.yaml` and the `/docs` page). Read it before working on that task or on `/docs`.
 - `specs/sort-by-rating.md`: spec for sorting the list by rating (the `sort` parameter of `GET /media`). Read it before working on that task or changing the order of `GET /media`.
 - `docs/openapi.yaml`: when you add, remove or change an endpoint, its request, its responses or its rules, update this description in the same change.
