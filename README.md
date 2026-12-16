@@ -43,6 +43,12 @@ Stack: Node.js 24, Express 5, Prisma 7 with SQLite, Zod 4.
 
 The demo user has 44 media items.
 
+## API documentation
+
+With the server running, open `http://localhost:3000/docs`. The page lists every endpoint and can call them against the running server; it needs no internet connection. To call the `/media` endpoints, first run `POST /auth/login` on the page (for example with the demo user): the browser keeps the session cookie for the next calls.
+
+The OpenAPI description itself is `docs/openapi.yaml`, also served at `http://localhost:3000/docs/openapi.yaml`.
+
 ## Try it with curl
 
 The API uses a session cookie. Log in and save the cookie to `cookies.txt`:
@@ -96,6 +102,7 @@ curl.exe -b cookies.txt http://localhost:3000/media
 | `npm run typecheck`    | Runs the TypeScript compiler without output                    |
 | `npm run format`       | Formats the files with Prettier                                |
 | `npm run format:check` | Checks the formatting with Prettier                            |
+| `npm run lint:openapi` | Validates `docs/openapi.yaml`                                  |
 
 ## Note
 

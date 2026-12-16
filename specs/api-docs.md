@@ -1,6 +1,6 @@
 # Spec: API documentation
 
-Roadmap task: an OpenAPI description in `docs/openapi.yaml` and an interactive documentation page; when an endpoint changes, the description is updated together with the code. Status: in progress.
+Roadmap task: an OpenAPI description in `docs/openapi.yaml` and an interactive documentation page; when an endpoint changes, the description is updated together with the code. Status: done.
 
 ## Behaviour
 

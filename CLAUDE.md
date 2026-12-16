@@ -11,13 +11,16 @@ REST API for a personal media list. It runs locally only and has no frontend.
 
 ## Checks
 
-Run all three after every change; each must exit 0:
+Run all four after every change; each must exit 0:
 
 ```sh
 npm run lint
 npm run typecheck
 npm run format:check
+npm run lint:openapi
 ```
+
+`lint:openapi` validates `docs/openapi.yaml`, including its examples against their schemas.
 
 There are no test files yet. Vitest and supertest are configured for a separate `test.db`, and `src/app.ts` exports `app` without listening, so supertest can import it directly.
 

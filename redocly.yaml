@@ -1,0 +1,9 @@
+# Config for `npm run lint:openapi`.
+telemetry: off
+extends:
+  - recommended
+rules:
+  # A private, local project: there is no license to state.
+  info-license: off
+  # POST /auth/logout returns 204 for every request: it has no 4xx response.
+  operation-4xx-response: off

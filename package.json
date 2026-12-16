@@ -8,11 +8,13 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@redocly/cli": "^2.94.0",
     "@types/cookie-parser": "^1.4.10",
     "@types/express": "^5.0.6",
     "@types/http-errors": "^2.0.5",
     "@types/node": "^24.19.2",
     "@types/supertest": "^7.2.1",
+    "@types/swagger-ui-dist": "^3.30.6",
     "eslint": "^10.15.0",
     "prettier": "^3.10.1",
     "prisma": "^7.10.1",
@@ -31,6 +33,7 @@
     "http-errors": "^2.0.1",
     "pino": "^10.4.0",
     "pino-http": "^11.0.0",
+    "swagger-ui-dist": "^5.36.0",
     "zod": "^4.6.7"
   },
   "scripts": {
@@ -40,6 +43,7 @@
     "lint": "eslint .",
     "typecheck": "tsc",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "lint:openapi": "redocly lint docs/openapi.yaml"
   }
 }
