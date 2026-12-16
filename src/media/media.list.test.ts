@@ -1,6 +1,7 @@
 import request from "supertest";
 import { beforeAll, describe, expect, it } from "vitest";
 import { app } from "../app.ts";
+import { prisma } from "../db/prisma.ts";
 
 type Item = { id: number; status: string; rating: number | null };
 type Page = {
@@ -253,5 +254,82 @@ describe("GET /media?sort", () => {
 
   it("requires a login", async () => {
     await request(app).get("/media?sort=rating_desc").expect(401);
+  });
+});
+
+describe("GET /media order when createdAt and id disagree", () => {
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  const COMPLETION_OFFSET_MS = 12 * 60 * 60 * 1000;
+  const base = Date.UTC(2026, 0, 1);
+
+  // Inserted in this order, so ids grow while createdAt mostly goes back in
+  // time. Rows 5 and 6 share a rating and a createdAt, so only id splits them.
+  const rows: (Seed & { day: number })[] = [
+    { status: "completed", rating: 4, day: 9 },
+    { status: "completed", rating: 4, day: 8 },
+    { status: "planned", day: 7 },
+    { status: "completed", day: 6 },
+    { status: "in_progress", day: 5 },
+    { status: "completed", rating: 2, day: 4 },
+    { status: "completed", rating: 2, day: 4 },
+    { status: "planned", day: 3 },
+  ];
+
+  let agent: Agent;
+  let ids: number[] = [];
+
+  beforeAll(async () => {
+    agent = await register();
+    const me = (await agent.get("/auth/me").expect(200)).body as {
+      id: number;
+    };
+    ids = [];
+    for (const [index, row] of rows.entries()) {
+      const createdAt = new Date(base + row.day * DAY_MS);
+      const completed = row.status === "completed";
+      // Direct write: keep status, rating and completedAt consistent with
+      // applyCompletionRule by hand.
+      const item = await prisma.mediaItem.create({
+        data: {
+          title: `Dated ${index}`,
+          type: "movie",
+          status: row.status,
+          rating: completed ? (row.rating ?? null) : null,
+          completedAt: completed
+            ? new Date(createdAt.getTime() + COMPLETION_OFFSET_MS)
+            : null,
+          userId: me.id,
+          createdAt,
+          updatedAt: createdAt,
+        },
+        select: { id: true },
+      });
+      ids.push(item.id);
+    }
+  });
+
+  async function order(query: string): Promise<number[]> {
+    const res = await agent.get(`/media?perPage=100${query}`).expect(200);
+    return (res.body as Page).items.map((item) => item.id);
+  }
+
+  function byRow(indexes: number[]): number[] {
+    return indexes.map((index) => ids[index] ?? -1);
+  }
+
+  it("without sort, orders by createdAt, then id, newest first", async () => {
+    expect(await order("")).toEqual(byRow([0, 1, 2, 3, 4, 6, 5, 7]));
+  });
+
+  it("rating_desc: ties and unrated items by createdAt, then id", async () => {
+    expect(await order("&sort=rating_desc")).toEqual(
+      byRow([0, 1, 6, 5, 2, 3, 4, 7]),
+    );
+  });
+
+  it("rating_asc: ties and unrated items by createdAt, then id", async () => {
+    expect(await order("&sort=rating_asc")).toEqual(
+      byRow([6, 5, 0, 1, 2, 3, 4, 7]),
+    );
   });
 });
