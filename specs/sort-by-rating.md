@@ -46,7 +46,7 @@ Roadmap task: sort the list by rating. Status: done.
 - `?sort=rating&status=unknown`: 400, with errors on both parameters.
 - Without a login, `GET /media?sort=rating_desc` is a 401, as without `sort`.
 
-## Acceptance criteria
+## Done when
 
 - `GET /media?sort=rating_desc` returns rated items from 5 down to 1, then unrated items; items with the same rating, and unrated items, are newest first.
 - `GET /media?sort=rating_asc` returns rated items from 1 up to 5, then unrated items; items with the same rating, and unrated items, are newest first.

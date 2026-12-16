@@ -58,7 +58,7 @@ All text in the description is in English.
 - `GET /media` past the last page returns an empty `items` list with the real totals.
 - `GET /media?rating=5` is not a filter: the description lists no `rating` parameter and says that unlisted query parameters are ignored.
 
-## Acceptance criteria
+## Done when
 
 - `docs/openapi.yaml` exists and is a valid OpenAPI description; a check for that runs alongside lint, typecheck and format check, and exits 0.
 - Every route the API serves appears in the description, and every path in the description is served.
