@@ -40,7 +40,7 @@ Rules the description states, as they work now:
 - Rating is an integer from 1 to 5, accepted only when the item is or becomes `completed`; otherwise the request is a 400 on `rating`.
 - The server sets `completedAt` when an item becomes completed and keeps it while it stays completed. When an item leaves `completed`, its rating and `completedAt` are cleared.
 - `PATCH /media/{id}` needs at least one field. Request bodies reject unknown fields.
-- `GET /media` takes `status`, `page` (default 1) and `perPage` (default 20, maximum 100); it returns `items`, `page`, `perPage`, `totalItems`, `totalPages`, newest first. Other query parameters are ignored.
+- `GET /media` takes `type` (one value, see `specs/filter-by-type.md`), `status`, `sort` (`rating_desc` or `rating_asc`, see `specs/sort-by-rating.md`), `page` (default 1) and `perPage` (default 20, maximum 100); it returns `items`, `page`, `perPage`, `totalItems`, `totalPages`, newest first unless `sort` is given. Other query parameters are ignored.
 - Another user's item, or a missing one, is a 404.
 - The email is case-insensitive and unique (409 when taken); the password has at least 8 characters. Registering also logs the user in. A session lasts 7 days.
 - Error bodies are `{ "message": string }`; a 400 adds `errors`, an object mapping each field (or `body` for the request as a whole) to a list of messages.
