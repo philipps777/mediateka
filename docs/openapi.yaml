@@ -148,9 +148,11 @@ paths:
       operationId: listMedia
       summary: List media items
       description: |
-        Returns the current user's items page by page, newest first. A page
-        past the last one returns an empty `items` list with the real totals.
-        Query parameters not listed here are ignored.
+        Returns the current user's items page by page, newest first unless
+        `sort` is given. The whole filtered list is ordered first, then the
+        requested page is cut from it; the totals do not depend on `sort`. A
+        page past the last one returns an empty `items` list with the real
+        totals. Query parameters not listed here are ignored.
       security:
         - sessionCookie: []
       parameters:
@@ -159,6 +161,21 @@ paths:
           description: Return only items with this status.
           schema:
             $ref: "#/components/schemas/MediaStatus"
+        - name: sort
+          in: query
+          description: |
+            Order by rating: `rating_desc` puts the highest rating first,
+            `rating_asc` the lowest. Items without a rating (every item that
+            is not `completed`, and `completed` items with no rating) come
+            after all rated items in both directions. Items with the same
+            rating, and unrated items among themselves, are newest first.
+            Without `sort`, the list is newest first.
+
+            Any other value, including an empty one, a value in a different
+            letter case, or `sort` given more than once, is a 400 on `sort`.
+          schema:
+            type: string
+            enum: [rating_desc, rating_asc]
         - name: page
           in: query
           description: Page number, starting at 1.
@@ -204,7 +221,16 @@ paths:
                 totalItems: 2
                 totalPages: 1
         "400":
-          $ref: "#/components/responses/ValidationError"
+          description: A query parameter is invalid.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationError"
+              example:
+                message: 'sort: Invalid option: expected one of "rating_desc"|"rating_asc"'
+                errors:
+                  sort:
+                    - 'Invalid option: expected one of "rating_desc"|"rating_asc"'
         "401":
           $ref: "#/components/responses/Unauthorized"
     post:

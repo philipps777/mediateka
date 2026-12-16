@@ -56,4 +56,4 @@ Until a question is answered, the current behaviour stays.
 | Which timezone defines a day, month or year?                                    | Undefined; timestamps are stored in UTC |
 | Should unknown query parameters be rejected?                                    | No, they are ignored                    |
 | What must not change (response format, database schema, dependencies)?          | Not defined                             |
-| Are tests required for every change?                                            | Not defined; there are no tests         |
+| Are tests required for every change?                                            | Not defined; only sorting has tests     |

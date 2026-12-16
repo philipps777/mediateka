@@ -1,6 +1,6 @@
 # Spec: sort the list by rating
 
-Roadmap task: sort the list by rating. Status: in progress.
+Roadmap task: sort the list by rating. Status: done.
 
 ## Behaviour
 

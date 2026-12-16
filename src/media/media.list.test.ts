@@ -1,0 +1,257 @@
+import request from "supertest";
+import { beforeAll, describe, expect, it } from "vitest";
+import { app } from "../app.ts";
+
+type Item = { id: number; status: string; rating: number | null };
+type Page = {
+  items: Item[];
+  page: number;
+  perPage: number;
+  totalItems: number;
+  totalPages: number;
+};
+type ValidationBody = { message: string; errors: Record<string, string[]> };
+
+type Agent = ReturnType<typeof request.agent>;
+type Seed = {
+  status: "planned" | "in_progress" | "completed";
+  rating?: number;
+};
+
+// Created in this order, so a later item is newer.
+const ownSeed: Seed[] = [
+  { status: "completed", rating: 3 },
+  { status: "planned" },
+  { status: "completed", rating: 5 },
+  { status: "completed" },
+  { status: "completed", rating: 1 },
+  { status: "in_progress" },
+  { status: "completed", rating: 3 },
+  { status: "completed", rating: 4 },
+  { status: "planned" },
+  { status: "completed", rating: 2 },
+  { status: "completed", rating: 5 },
+  { status: "completed" },
+];
+
+let owner: Agent;
+let own: Item[] = [];
+let otherIds: number[] = [];
+
+async function register(): Promise<Agent> {
+  const agent = request.agent(app);
+  const email = `user-${crypto.randomUUID()}@example.com`;
+  await agent
+    .post("/auth/register")
+    .send({ email, password: "password123" })
+    .expect(201);
+  return agent;
+}
+
+async function createItems(agent: Agent, seed: Seed[]): Promise<Item[]> {
+  const items: Item[] = [];
+  for (const [index, entry] of seed.entries()) {
+    const res = await agent
+      .post("/media")
+      .send({ title: `Item ${index}`, type: "book", ...entry })
+      .expect(201);
+    items.push(res.body as Item);
+  }
+  return items;
+}
+
+async function getPage(query: string): Promise<Page> {
+  const res = await owner.get(`/media?${query}`).expect(200);
+  return res.body as Page;
+}
+
+async function getIds(query: string): Promise<number[]> {
+  return (await getPage(query)).items.map((item) => item.id);
+}
+
+function newestFirst(items: Item[]): Item[] {
+  return [...items].sort((a, b) => b.id - a.id);
+}
+
+function expectedOrder(items: Item[], direction: "asc" | "desc"): number[] {
+  const rated = newestFirst(items.filter((item) => item.rating !== null));
+  const unrated = newestFirst(items.filter((item) => item.rating === null));
+  const sign = direction === "desc" ? -1 : 1;
+  // Array.prototype.sort is stable, so equal ratings stay newest first.
+  rated.sort((a, b) => sign * ((a.rating ?? 0) - (b.rating ?? 0)));
+  return [...rated, ...unrated].map((item) => item.id);
+}
+
+beforeAll(async () => {
+  owner = await register();
+  own = await createItems(owner, ownSeed);
+  const other = await register();
+  otherIds = (
+    await createItems(other, [
+      { status: "completed", rating: 5 },
+      { status: "completed", rating: 1 },
+      { status: "planned" },
+    ])
+  ).map((item) => item.id);
+});
+
+describe("GET /media?sort", () => {
+  it("rating_desc: ratings 5 to 1, then unrated; ties newest first", async () => {
+    const page = await getPage("sort=rating_desc&perPage=100");
+    expect(page.items.map((item) => item.id)).toEqual(
+      expectedOrder(own, "desc"),
+    );
+    expect(page.items.map((item) => item.rating)).toEqual([
+      5,
+      5,
+      4,
+      3,
+      3,
+      2,
+      1,
+      null,
+      null,
+      null,
+      null,
+      null,
+    ]);
+  });
+
+  it("rating_asc: ratings 1 to 5, then unrated; ties newest first", async () => {
+    const page = await getPage("sort=rating_asc&perPage=100");
+    expect(page.items.map((item) => item.id)).toEqual(
+      expectedOrder(own, "asc"),
+    );
+    expect(page.items.map((item) => item.rating)).toEqual([
+      1,
+      2,
+      3,
+      3,
+      4,
+      5,
+      5,
+      null,
+      null,
+      null,
+      null,
+      null,
+    ]);
+  });
+
+  it("without sort, returns items newest first as before", async () => {
+    expect(await getIds("perPage=100")).toEqual(
+      newestFirst(own).map((item) => item.id),
+    );
+  });
+
+  it("with status, sorts only items with that status", async () => {
+    const completed = own.filter((item) => item.status === "completed");
+    expect(
+      await getIds("sort=rating_desc&status=completed&perPage=100"),
+    ).toEqual(expectedOrder(completed, "desc"));
+    expect(
+      await getIds("sort=rating_asc&status=completed&perPage=100"),
+    ).toEqual(expectedOrder(completed, "asc"));
+    expect(await getIds("sort=rating_desc&status=planned")).toEqual(
+      await getIds("status=planned"),
+    );
+  });
+
+  it("returns every item exactly once across pages, for any perPage", async () => {
+    for (const sort of ["rating_desc", "rating_asc"]) {
+      const full = await getIds(`sort=${sort}&perPage=100`);
+      for (const perPage of [1, 2, 3, 5, 7, 100]) {
+        const collected: number[] = [];
+        const first = await getPage(`sort=${sort}&perPage=${perPage}`);
+        for (let page = 1; page <= first.totalPages; page += 1) {
+          collected.push(
+            ...(await getIds(`sort=${sort}&perPage=${perPage}&page=${page}`)),
+          );
+        }
+        expect(collected).toEqual(full);
+        expect(new Set(collected).size).toBe(own.length);
+      }
+    }
+  });
+
+  it("keeps the totals of the unsorted list", async () => {
+    for (const filter of ["", "&status=completed", "&status=planned"]) {
+      for (const perPage of [1, 5, 20]) {
+        const base = await getPage(`perPage=${perPage}${filter}`);
+        for (const sort of ["rating_desc", "rating_asc"]) {
+          const sorted = await getPage(
+            `sort=${sort}&perPage=${perPage}${filter}`,
+          );
+          expect(sorted.totalItems).toBe(base.totalItems);
+          expect(sorted.totalPages).toBe(base.totalPages);
+          expect(sorted.perPage).toBe(perPage);
+        }
+      }
+    }
+  });
+
+  it("returns an empty page past the last one, with the real totals", async () => {
+    const page = await getPage("sort=rating_desc&perPage=5&page=99");
+    expect(page).toEqual({
+      items: [],
+      page: 99,
+      perPage: 5,
+      totalItems: own.length,
+      totalPages: Math.ceil(own.length / 5),
+    });
+  });
+
+  it("never lists another user's items", async () => {
+    for (const sort of ["rating_desc", "rating_asc"]) {
+      const ids = await getIds(`sort=${sort}&perPage=100`);
+      expect(ids.filter((id) => otherIds.includes(id))).toEqual([]);
+    }
+  });
+
+  it.each([
+    "sort=rating",
+    "sort=desc",
+    "sort=RATING_DESC",
+    "sort=",
+    "sort=rating_asc&sort=rating_desc",
+  ])("rejects %s with a 400 on sort", async (query) => {
+    const res = await owner.get(`/media?${query}`).expect(400);
+    const body = res.body as ValidationBody;
+    expect(typeof body.message).toBe("string");
+    expect(Object.keys(body.errors)).toEqual(["sort"]);
+  });
+
+  it("reports errors on both sort and status when both are invalid", async () => {
+    const res = await owner
+      .get("/media?sort=rating&status=unknown")
+      .expect(400);
+    expect(Object.keys((res.body as ValidationBody).errors).sort()).toEqual([
+      "sort",
+      "status",
+    ]);
+  });
+
+  it("with a valid sort and an invalid status, reports only status", async () => {
+    const res = await owner
+      .get("/media?sort=rating_desc&status=unknown")
+      .expect(400);
+    expect(Object.keys((res.body as ValidationBody).errors)).toEqual([
+      "status",
+    ]);
+  });
+
+  it("uses the usual error format for an invalid sort", async () => {
+    const res = await owner.get("/media?sort=rating").expect(400);
+    expect(res.body).toEqual({
+      message:
+        'sort: Invalid option: expected one of "rating_desc"|"rating_asc"',
+      errors: {
+        sort: ['Invalid option: expected one of "rating_desc"|"rating_asc"'],
+      },
+    });
+  });
+
+  it("requires a login", async () => {
+    await request(app).get("/media?sort=rating_desc").expect(401);
+  });
+});
