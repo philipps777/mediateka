@@ -45,15 +45,15 @@ These describe current behaviour. The product owner has not confirmed them.
 
 Until a question is answered, the current behaviour stays.
 
-| Question                                                                        | Current behaviour                       |
-| ------------------------------------------------------------------------------- | --------------------------------------- |
-| When an item leaves `completed`, should its rating and completion date be kept? | Both are erased                         |
-| Can the user set the completion date, for example for a book read last year?    | No, only the server sets it             |
-| Can a rating be removed while the item stays completed?                         | No, it can only be changed              |
-| Are three statuses enough, or is another needed, such as "abandoned"?           | Three statuses                          |
-| Are all status transitions allowed?                                             | Yes, any to any                         |
-| Can the same title and type be added twice?                                     | Yes                                     |
-| Which timezone defines a day, month or year?                                    | Undefined; timestamps are stored in UTC |
-| Should unknown query parameters be rejected?                                    | No, they are ignored                    |
-| What must not change (response format, database schema, dependencies)?          | Not defined                             |
-| Are tests required for every change?                                            | Not defined; only sorting has tests     |
+| Question                                                                        | Current behaviour                             |
+| ------------------------------------------------------------------------------- | --------------------------------------------- |
+| When an item leaves `completed`, should its rating and completion date be kept? | Both are erased                               |
+| Can the user set the completion date, for example for a book read last year?    | No, only the server sets it                   |
+| Can a rating be removed while the item stays completed?                         | No, it can only be changed                    |
+| Are three statuses enough, or is another needed, such as "abandoned"?           | Three statuses                                |
+| Are all status transitions allowed?                                             | Yes, any to any                               |
+| Can the same title and type be added twice?                                     | Yes                                           |
+| Which timezone defines a day, month or year?                                    | Undefined; timestamps are stored in UTC       |
+| Should unknown query parameters be rejected?                                    | No, they are ignored                          |
+| What must not change (response format, database schema, dependencies)?          | Not defined                                   |
+| Are tests required for every change?                                            | Not defined; sorting and filtering have tests |

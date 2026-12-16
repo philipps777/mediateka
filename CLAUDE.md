@@ -52,7 +52,7 @@ Errors: throw `createError(status, message)` from `http-errors`, or a `ZodError`
 - `validate` replaces `req.body`, but puts parsed query and params in `res.locals.query` and `res.locals.params`. `req.query` and `req.params` keep the raw strings.
 - The database has no CHECK constraints. The rating range lives only in Zod and the completion rule only in `applyCompletionRule`, so a direct Prisma write bypasses both.
 - Scope every media query by `userId`; another user's item must look missing (404).
-- Body schemas are strict, but `listMediaQuerySchema` is not: a query parameter missing from the schema is silently ignored, so `?type=book` returns the unfiltered list.
+- Body schemas are strict, but `listMediaQuerySchema` is not: a query parameter missing from the schema is silently ignored, so `?rating=5` returns the unfiltered list.
 - `update` in `src/media/media.service.ts` reads and then writes without a transaction, and rewrites `status`, `rating` and `completedAt` even for a title-only change. Concurrent updates can overwrite each other.
 - A malformed percent-encoded path such as `/media/%E0` returns 500.
 - bcryptjs ignores password bytes after the 72nd, and the schemas set no maximum length.

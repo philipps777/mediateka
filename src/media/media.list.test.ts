@@ -420,6 +420,18 @@ describe("GET /media?type", () => {
     );
   });
 
+  it("with status and sort, sorts only items matching both", async () => {
+    const result = await page("type=book&status=completed&sort=rating_desc");
+    expect(result.items.map((item) => item.id)).toEqual(
+      expectedOrder(
+        books().filter((item) => item.status === "completed"),
+        "desc",
+      ),
+    );
+    expect(result.items.map((item) => item.rating)).toEqual([5, 2, null]);
+    expect(result.totalItems).toBe(3);
+  });
+
   it("returns every matching item exactly once across pages", async () => {
     for (const query of ["type=book", "type=book&sort=rating_desc"]) {
       const full = await ids(`${query}&perPage=100`);

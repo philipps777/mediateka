@@ -152,9 +152,9 @@ paths:
         `sort` is given. `type` and `status` filter the list, and an item
         must match both. The whole filtered list is ordered first, then the
         requested page is cut from it. The totals count only the filtered
-        list and do not depend on `sort`. A
-        page past the last one returns an empty `items` list with the real
-        totals. Query parameters not listed here are ignored.
+        list and do not depend on `sort`. A page past the last one returns
+        an empty `items` list with the real totals. Query parameters not
+        listed here are ignored.
       security:
         - sessionCookie: []
       parameters:

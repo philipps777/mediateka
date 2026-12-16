@@ -56,7 +56,7 @@ All text in the description is in English.
 - Opening `/docs` or `/docs/openapi.yaml` with no session cookie, or with an expired one, works the same as with a valid one.
 - Calling a `/media` endpoint from the page before logging in returns 401, as documented.
 - `GET /media` past the last page returns an empty `items` list with the real totals.
-- `GET /media?type=book` is not a filter; the description lists no `type` parameter.
+- `GET /media?rating=5` is not a filter: the description lists no `rating` parameter and says that unlisted query parameters are ignored.
 
 ## Acceptance criteria
 
@@ -70,7 +70,7 @@ All text in the description is in English.
 
 ## Out of scope
 
-- Planned roadmap features (sorting by rating, filtering by type). They are added to the description when implemented.
+- Sorting by rating and filtering by type: separate roadmap tasks, each documented in the description by its own change.
 - Fixing known defects, and documenting them: the 500 on a malformed percent-encoded path, the password length beyond which bytes are ignored, concurrent updates overwriting each other.
 - Changing any API behaviour, response format or validation rule.
 - An automatic comparison between the routes in code and the paths in the description; keeping them in step is the rule in CLAUDE.md.
